@@ -1,3 +1,4 @@
+import { useAccess } from "../lib/access";
 import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Download } from "lucide-react";
 import { PageHeader, Card, Btn, IconBtn, Drawer, Field, Input, Select, Table, Td, Loading, Empty, Badge, SearchBar, downloadCsv } from "../components/kit";
@@ -37,6 +38,7 @@ export function MemberForm({ value, onChange, families }: { value: MemberFormVal
 }
 
 export default function Members() {
+  const { isAdmin, canEdit } = useAccess();
   const { t, l, lang } = useI18n();
   const list = useMembers();
   const families = useFamilies();
@@ -66,7 +68,7 @@ export default function Members() {
         sub={`${list.data?.length ?? 0} ${t("members_n")}`}
         actions={<>
           <Btn variant="outline" onClick={() => downloadCsv("membres", rows.map((m) => ({ prenom: m.firstName, nom: m.lastName, sexe: m.sex, naissance: m.birthYear, lien: l("relation", m.relation), famille: m.familyName, activite: m.occupation, telephone: m.phone })))}><Download className="size-4" />{t("exportCsv")}</Btn>
-          <Btn onClick={() => setForm({ ...emptyMember })}><Plus className="size-4" />{t("add")}</Btn>
+          {canEdit && <Btn onClick={() => setForm({ ...emptyMember })}><Plus className="size-4" />{t("add")}</Btn>}
         </>}
       />
       <Card>
@@ -87,8 +89,8 @@ export default function Members() {
                 <Td className="text-gris">{m.occupation ?? "—"}</Td>
                 <Td>
                   <div className="flex justify-end gap-1">
-                    <IconBtn onClick={() => setForm({ id: m.id, familyId: String(m.familyId), firstName: m.firstName, lastName: m.lastName, sex: m.sex, birthYear: m.birthYear ? String(m.birthYear) : "", relation: m.relation, occupation: m.occupation ?? "", phone: m.phone ?? "" })}><Pencil className="size-4" /></IconBtn>
-                    <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: m.id })}><Trash2 className="size-4" /></IconBtn>
+                    {canEdit && <IconBtn onClick={() => setForm({ id: m.id, familyId: String(m.familyId), firstName: m.firstName, lastName: m.lastName, sex: m.sex, birthYear: m.birthYear ? String(m.birthYear) : "", relation: m.relation, occupation: m.occupation ?? "", phone: m.phone ?? "" })}><Pencil className="size-4" /></IconBtn>}
+                    {isAdmin && <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: m.id })}><Trash2 className="size-4" /></IconBtn>}
                   </div>
                 </Td>
               </tr>
@@ -96,7 +98,7 @@ export default function Members() {
           </Table>
         )}
       </Card>
-      <Drawer open={!!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : t("add")} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.familyId || !form?.firstName || !form?.lastName} onClick={submit}>{t("save")}</Btn></>}>
+      <Drawer open={canEdit && !!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : t("add")} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.familyId || !form?.firstName || !form?.lastName} onClick={submit}>{t("save")}</Btn></>}>
         {form && <MemberForm value={form} onChange={setForm} families={families.data ?? []} />}
       </Drawer>
     </div>

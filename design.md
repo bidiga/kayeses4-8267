@@ -33,3 +33,11 @@ Style C « Vert africain et beige » : naturel, chaleureux, institutionnel.
 
 ## Motion
 - Apparition échelonnée des cartes au chargement de page (motion).
+
+## Connexion et accès
+- Écran de connexion unique : panneau institutionnel vert avec motif bogolan, carte claire avec formulaire et message d’erreur lisible. Sur mobile le panneau se resserre au-dessus du formulaire.
+- Déconnexion et changement du mot de passe depuis le profil, nom et rôle visibles dans l’en-tête. Les outils de modification sont masqués en lecture seule, les accès sont vérifiés sur le serveur.
+
+## Recensement terrain
+- Écran téléphone autonome, sans carte requise : bandeau vert, état réseau explicite, étapes « Position GPS » et « Fiche bâtiment », puis file locale et confirmation de transmission.
+- Aucun nom ou numéro de téléphone dans la saisie hors ligne. Les coordonnées et le repère du bâtiment restent dans la file locale jusqu’à réception par le serveur.

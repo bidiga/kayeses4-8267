@@ -10,7 +10,6 @@ export const useStreets = () => useQuery(orpc.streets.list.queryOptions());
 export const useBuildings = () => useQuery(orpc.buildings.list.queryOptions());
 export const useFamilies = () => useQuery(orpc.families.list.queryOptions());
 export const useMembers = () => useQuery(orpc.members.list.queryOptions());
-export const useAgents = () => useQuery(orpc.agents.list.queryOptions());
 export const useSettings = () => useQuery(orpc.settings.get.queryOptions({ staleTime: 60_000 }));
 export const useStats = () => useQuery(orpc.stats.overview.queryOptions());
 
@@ -61,18 +60,6 @@ export function useUpdateMember() {
 export function useRemoveMember() {
   const inv = useInvalidateAll();
   return useMutation(orpc.members.remove.mutationOptions({ onSuccess: inv }));
-}
-export function useCreateAgent() {
-  const inv = useInvalidateAll();
-  return useMutation(orpc.agents.create.mutationOptions({ onSuccess: inv }));
-}
-export function useUpdateAgent() {
-  const inv = useInvalidateAll();
-  return useMutation(orpc.agents.update.mutationOptions({ onSuccess: inv }));
-}
-export function useRemoveAgent() {
-  const inv = useInvalidateAll();
-  return useMutation(orpc.agents.remove.mutationOptions({ onSuccess: inv }));
 }
 export function useSaveSettings() {
   const inv = useInvalidateAll();

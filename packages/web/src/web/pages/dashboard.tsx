@@ -1,3 +1,4 @@
+import { useAccess } from "../lib/access";
 import { Link } from "wouter";
 import { Building2, Route as RouteIcon, Users, UserRound, Plus, Map, Printer, ArrowUpRight, Sparkles } from "lucide-react";
 import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis, Tooltip, Cell, PieChart, Pie } from "recharts";
@@ -7,6 +8,7 @@ import { useI18n } from "../lib/i18n";
 import { useStats, useBuildings, useSettings, useSeedDemo } from "../queries/registry";
 
 export default function Dashboard() {
+  const { isAdmin, canEdit } = useAccess();
   const { t, l } = useI18n();
   const stats = useStats();
   const buildings = useBuildings();
@@ -39,7 +41,7 @@ export default function Dashboard() {
             <span className="inline-flex rounded-full border border-or/50 bg-or/20 px-3 py-1 text-xs font-medium text-or-2">{settings.data?.commune ?? "Commune urbaine de Somankidy"}</span>
             <h1 className="mt-4 font-display text-3xl font-semibold leading-tight md:text-5xl">{t("welcome")}</h1>
             <p className="mt-3 max-w-lg text-blanc/75 md:text-lg">{t("welcomeSub")}</p>
-            {s && s.buildings === 0 && (
+            {isAdmin && s && s.buildings === 0 && (
               <Btn variant="or" className="mt-6" loading={seed.isPending} onClick={() => seed.mutate({})}>
                 <Sparkles className="size-4" />{t("loadDemo")}
               </Btn>
@@ -75,7 +77,7 @@ export default function Dashboard() {
       <div>
         <h2 className="mb-3 font-display text-xl font-semibold text-vert">{t("quickAccess")}</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {quick.map((q, i) => (
+          {quick.filter((q) => canEdit || q.k !== "addBuilding").map((q, i) => (
             <Card key={q.to} delay={0.2 + 0.05 * i}>
               <Link to={q.to} className="group flex items-center gap-4 p-4 transition hover:bg-beige/40">
                 <div className="grid size-12 shrink-0 place-items-center rounded-2xl border border-sable bg-beige text-vert transition group-hover:bg-vert group-hover:text-or-2">

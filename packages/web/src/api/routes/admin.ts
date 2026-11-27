@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { base } from "../__core/app";
+import { signedIn, adminOnly } from "../middleware/auth";
 import { db } from "../database";
 import * as s from "../database/schema";
 
@@ -24,8 +24,8 @@ async function getSettings() {
 }
 
 export const settings = {
-  get: base.handler(getSettings),
-  save: base.input(z.record(z.string(), z.string())).handler(async ({ input }) => {
+  get: signedIn.handler(getSettings),
+  save: adminOnly.input(z.record(z.string(), z.string())).handler(async ({ input }) => {
     for (const [key, value] of Object.entries(input)) {
       await db
         .insert(s.settings)
@@ -42,7 +42,7 @@ const count = async (t: typeof s.buildings | typeof s.streets | typeof s.familie
 };
 
 export const stats = {
-  overview: base.handler(async () => {
+  overview: signedIn.handler(async () => {
     const [buildings, streets, families, members] = await Promise.all([
       count(s.buildings),
       count(s.streets),
@@ -120,7 +120,7 @@ const FEMMES = ["Fatoumata", "Aminata", "Mariam", "Kadiatou", "Hawa", "Djeneba",
 const METIERS = ["Cultivateur", "Éleveur", "Commerçant", "Ménagère", "Élève", "Enseignant", "Maçon", "Pêcheur", "Couturière", "Infirmier", null];
 
 export const admin = {
-  seedDemo: base.handler(async () => {
+  seedDemo: adminOnly.handler(async () => {
     const existing = await count(s.buildings);
     if (existing > 0) return { ok: false, message: "Des données existent déjà" };
     const r = rng(42);
@@ -183,14 +183,9 @@ export const admin = {
         await db.insert(s.members).values(mems);
       }
     }
-    await db.insert(s.agents).values([
-      { name: "Siré Soumaré", role: "admin", phone: "+223 76 00 00 01" },
-      { name: "Aminata Diakité", role: "agent", phone: "+223 76 00 00 02" },
-      { name: "Moussa Camara", role: "lecteur", phone: "+223 76 00 00 03" },
-    ]);
     return { ok: true, message: "Données de démonstration chargées" };
   }),
-  resetAll: base.input(z.object({ confirm: z.literal("EFFACER") })).handler(async () => {
+  resetAll: adminOnly.input(z.object({ confirm: z.literal("EFFACER") })).handler(async () => {
     await db.delete(s.members);
     await db.delete(s.families);
     await db.delete(s.buildings);

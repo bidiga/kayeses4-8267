@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { eq, desc, and, sql } from "drizzle-orm";
+import { eq, desc, sql } from "drizzle-orm";
 import { ORPCError } from "@orpc/server";
-import { base } from "../__core/app";
+import { signedIn, editRegistry, adminOnly } from "../middleware/auth";
 import { db } from "../database";
 import * as s from "../database/schema";
 
@@ -15,7 +15,7 @@ const streetInput = z.object({
 });
 
 export const streets = {
-  list: base.handler(async () => {
+  list: signedIn.handler(async () => {
     const rows = await db.select().from(s.streets).orderBy(s.streets.code);
     const counts = await db
       .select({ streetId: s.buildings.streetId, n: sql<number>`count(*)` })
@@ -24,17 +24,17 @@ export const streets = {
     const map = new Map(counts.map((c) => [c.streetId, Number(c.n)]));
     return rows.map((r) => ({ ...r, buildingCount: map.get(r.id) ?? 0 }));
   }),
-  create: base.input(streetInput).handler(async ({ input }) => {
+  create: editRegistry.input(streetInput).handler(async ({ input }) => {
     const [row] = await db.insert(s.streets).values(input).returning();
     return row;
   }),
-  update: base
+  update: editRegistry
     .input(streetInput.extend({ id: z.number() }))
     .handler(async ({ input: { id, ...v } }) => {
       const [row] = await db.update(s.streets).set(v).where(eq(s.streets.id, id)).returning();
       return row;
     }),
-  remove: base.input(z.object({ id: z.number() })).handler(async ({ input }) => {
+  remove: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input }) => {
     await db.update(s.buildings).set({ streetId: null }).where(eq(s.buildings.streetId, input.id));
     await db.delete(s.streets).where(eq(s.streets.id, input.id));
     return { ok: true };
@@ -71,7 +71,7 @@ async function nextNumber(streetId: number | null | undefined) {
 }
 
 export const buildings = {
-  list: base.handler(async () => {
+  list: signedIn.handler(async () => {
     const rows = await db
       .select({
         b: s.buildings,
@@ -93,12 +93,12 @@ export const buildings = {
       familyCount: fm.get(r.b.id) ?? 0,
     }));
   }),
-  create: base.input(buildingInput).handler(async ({ input }) => {
+  create: editRegistry.input(buildingInput).handler(async ({ input }) => {
     const number = input.number || (await nextNumber(input.streetId));
     const [row] = await db.insert(s.buildings).values({ ...input, number }).returning();
     return row;
   }),
-  update: base
+  update: editRegistry
     .input(buildingInput.extend({ id: z.number() }))
     .handler(async ({ input: { id, ...v } }) => {
       const number = v.number || (await nextNumber(v.streetId));
@@ -110,7 +110,7 @@ export const buildings = {
       if (!row) throw new ORPCError("NOT_FOUND");
       return row;
     }),
-  remove: base.input(z.object({ id: z.number() })).handler(async ({ input }) => {
+  remove: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input }) => {
     await db.update(s.families).set({ buildingId: null }).where(eq(s.families.buildingId, input.id));
     await db.delete(s.buildings).where(eq(s.buildings.id, input.id));
     return { ok: true };
@@ -126,7 +126,7 @@ const familyInput = z.object({
 });
 
 export const families = {
-  list: base.handler(async () => {
+  list: signedIn.handler(async () => {
     const rows = await db
       .select({ f: s.families, buildingNumber: s.buildings.number })
       .from(s.families)
@@ -139,7 +139,7 @@ export const families = {
     const cm = new Map(cnt.map((c) => [c.familyId, Number(c.n)]));
     return rows.map((r) => ({ ...r.f, buildingNumber: r.buildingNumber, memberCount: cm.get(r.f.id) ?? 0 }));
   }),
-  create: base.input(familyInput).handler(async ({ input }) => {
+  create: editRegistry.input(familyInput).handler(async ({ input }) => {
     const [row] = await db.insert(s.families).values(input).returning();
     await db.insert(s.members).values({
       familyId: row.id,
@@ -150,13 +150,13 @@ export const families = {
     });
     return row;
   }),
-  update: base
+  update: editRegistry
     .input(familyInput.extend({ id: z.number() }))
     .handler(async ({ input: { id, ...v } }) => {
       const [row] = await db.update(s.families).set(v).where(eq(s.families.id, id)).returning();
       return row;
     }),
-  remove: base.input(z.object({ id: z.number() })).handler(async ({ input }) => {
+  remove: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input }) => {
     await db.delete(s.members).where(eq(s.members.familyId, input.id));
     await db.delete(s.families).where(eq(s.families.id, input.id));
     return { ok: true };
@@ -175,7 +175,7 @@ const memberInput = z.object({
 });
 
 export const members = {
-  list: base.handler(async () => {
+  list: signedIn.handler(async () => {
     const rows = await db
       .select({ m: s.members, familyName: s.families.name })
       .from(s.members)
@@ -183,46 +183,20 @@ export const members = {
       .orderBy(s.members.lastName, s.members.firstName);
     return rows.map((r) => ({ ...r.m, familyName: r.familyName }));
   }),
-  create: base.input(memberInput).handler(async ({ input }) => {
+  create: editRegistry.input(memberInput).handler(async ({ input }) => {
     const [row] = await db.insert(s.members).values(input).returning();
     return row;
   }),
-  update: base
+  update: editRegistry
     .input(memberInput.extend({ id: z.number() }))
     .handler(async ({ input: { id, ...v } }) => {
       const [row] = await db.update(s.members).set(v).where(eq(s.members.id, id)).returning();
       return row;
     }),
-  remove: base.input(z.object({ id: z.number() })).handler(async ({ input }) => {
+  remove: adminOnly.input(z.object({ id: z.number() })).handler(async ({ input }) => {
     await db.delete(s.members).where(eq(s.members.id, input.id));
     return { ok: true };
   }),
 };
 
-const agentInput = z.object({
-  name: z.string().trim().min(1),
-  role: z.string(),
-  phone: opt,
-  email: opt,
-  active: z.boolean().default(true),
-});
-
-export const agents = {
-  list: base.handler(() => db.select().from(s.agents).orderBy(s.agents.name)),
-  create: base.input(agentInput).handler(async ({ input }) => {
-    const [row] = await db.insert(s.agents).values(input).returning();
-    return row;
-  }),
-  update: base
-    .input(agentInput.extend({ id: z.number() }))
-    .handler(async ({ input: { id, ...v } }) => {
-      const [row] = await db.update(s.agents).set(v).where(eq(s.agents.id, id)).returning();
-      return row;
-    }),
-  remove: base.input(z.object({ id: z.number() })).handler(async ({ input }) => {
-    await db.delete(s.agents).where(and(eq(s.agents.id, input.id)));
-    return { ok: true };
-  }),
-};
-
-export const registry = { streets, buildings, families, members, agents };
+export const registry = { streets, buildings, families, members };

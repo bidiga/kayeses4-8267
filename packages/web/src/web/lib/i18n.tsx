@@ -29,6 +29,7 @@ const dict = {
   statFamilies: { fr: "Familles enregistrées", son: "Kaabilanu" },
   statMembers: { fr: "Membres recensés", son: "Moxu n da xasu" },
   quickAccess: { fr: "Accès rapide", son: "Siiri lenqi" },
+  fieldSurvey: { fr: "Recensement terrain", son: "Recensement terrain" },
   addBuilding: { fr: "Ajouter bâtiment", son: "Ka kaane" },
   addBuildingSub: { fr: "Nouvelle habitation", son: "Ka kurunte" },
   mapSub: { fr: "Localiser les maisons", son: "Kaanu bireye" },

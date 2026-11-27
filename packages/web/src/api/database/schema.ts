@@ -66,3 +66,14 @@ export const settings = sqliteTable("settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
 });
+
+export * from "./auth-schema";
+
+// Keep receipts even after a building is deleted: replay must never recreate it.
+export const fieldReceipts = sqliteTable("field_receipts", {
+  requestId: text("request_id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  buildingId: integer("building_id").notNull(),
+  number: text("number").notNull(),
+  createdAt: createdAt(),
+});

@@ -1,3 +1,4 @@
+import { useAccess } from "../lib/access";
 import { useState } from "react";
 import { Plus, Pencil, Trash2 } from "lucide-react";
 import { PageHeader, Card, Btn, IconBtn, Drawer, Field, Input, Textarea, Loading, Empty } from "../components/kit";
@@ -7,6 +8,7 @@ import { useStreets, useCreateStreet, useUpdateStreet, useRemoveStreet } from ".
 type Form = { id?: number; code: string; name: string; quartier: string; description: string };
 
 export default function Streets() {
+  const { isAdmin, canEdit } = useAccess();
   const { t } = useI18n();
   const list = useStreets();
   const create = useCreateStreet();
@@ -26,7 +28,7 @@ export default function Streets() {
 
   return (
     <div>
-      <PageHeader title={t("streets")} sub={`${list.data?.length ?? 0} ${t("statStreets").toLowerCase()}`} actions={<Btn onClick={() => setForm({ code: nextCode, name: "", quartier: "", description: "" })}><Plus className="size-4" />{t("add")}</Btn>} />
+      <PageHeader title={t("streets")} sub={`${list.data?.length ?? 0} ${t("statStreets").toLowerCase()}`} actions={canEdit && <Btn onClick={() => setForm({ code: nextCode, name: "", quartier: "", description: "" })}><Plus className="size-4" />{t("add")}</Btn>} />
       {list.isLoading ? <Loading /> : !list.data?.length ? <Card><Empty text={t("noData")} /></Card> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {list.data.map((s, i) => (
@@ -37,8 +39,8 @@ export default function Streets() {
                   <div className="font-display text-xl font-semibold text-blanc">{s.code}</div>
                 </div>
                 <div className="flex gap-1 opacity-60 transition group-hover:opacity-100">
-                  <IconBtn onClick={() => setForm({ id: s.id, code: s.code, name: s.name, quartier: s.quartier ?? "", description: s.description ?? "" })}><Pencil className="size-4" /></IconBtn>
-                  <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: s.id })}><Trash2 className="size-4" /></IconBtn>
+                  {canEdit && <IconBtn onClick={() => setForm({ id: s.id, code: s.code, name: s.name, quartier: s.quartier ?? "", description: s.description ?? "" })}><Pencil className="size-4" /></IconBtn>}
+                  {isAdmin && <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: s.id })}><Trash2 className="size-4" /></IconBtn>}
                 </div>
               </div>
               <h3 className="mt-4 font-display text-lg font-semibold text-vert">{s.name}</h3>
@@ -51,7 +53,7 @@ export default function Streets() {
           ))}
         </div>
       )}
-      <Drawer open={!!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : t("add")} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.name || !form?.code} onClick={submit}>{t("save")}</Btn></>}>
+      <Drawer open={canEdit && !!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : t("add")} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.name || !form?.code} onClick={submit}>{t("save")}</Btn></>}>
         {form && (
           <div className="grid grid-cols-3 gap-4">
             <Field label={t("code")}><Input value={form.code} onChange={set("code")} /></Field>

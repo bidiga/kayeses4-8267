@@ -1,3 +1,4 @@
+import { useAccess } from "../lib/access";
 import { useMemo, useState } from "react";
 import { Plus, Pencil, Trash2, Users, Home, Phone, UserPlus } from "lucide-react";
 import { PageHeader, Card, Btn, IconBtn, Drawer, Field, Input, Select, Textarea, Loading, Empty, Badge, SearchBar } from "../components/kit";
@@ -8,6 +9,7 @@ import { useFamilies, useBuildings, useMembers, useCreateFamily, useUpdateFamily
 type Form = { id?: number; name: string; headName: string; headPhone: string; buildingId: string; notes: string };
 
 export default function Families() {
+  const { isAdmin, canEdit } = useAccess();
   const { t, l } = useI18n();
   const list = useFamilies();
   const buildings = useBuildings();
@@ -39,7 +41,7 @@ export default function Families() {
 
   return (
     <div>
-      <PageHeader title={t("families")} sub={`${list.data?.length ?? 0} ${t("families_n")}`} actions={<Btn onClick={() => setForm({ name: "", headName: "", headPhone: "", buildingId: "", notes: "" })}><Plus className="size-4" />{t("add")}</Btn>} />
+      <PageHeader title={t("families")} sub={`${list.data?.length ?? 0} ${t("families_n")}`} actions={canEdit && <Btn onClick={() => setForm({ name: "", headName: "", headPhone: "", buildingId: "", notes: "" })}><Plus className="size-4" />{t("add")}</Btn>} />
       <Card className="mb-4"><SearchBar value={q} onChange={setQ} placeholder={t("search")} /></Card>
       {list.isLoading ? <Loading /> : !rows.length ? <Card><Empty text={t("noData")} /></Card> : (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -62,8 +64,8 @@ export default function Families() {
               <div className="mt-4 flex items-center justify-between border-t border-sable pt-3">
                 <Badge tone="or">{f.memberCount} {t("members_n")}</Badge>
                 <div className="flex gap-1">
-                  <IconBtn onClick={() => setForm({ id: f.id, name: f.name, headName: f.headName, headPhone: f.headPhone ?? "", buildingId: f.buildingId ? String(f.buildingId) : "", notes: f.notes ?? "" })}><Pencil className="size-4" /></IconBtn>
-                  <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: f.id })}><Trash2 className="size-4" /></IconBtn>
+                  {canEdit && <IconBtn onClick={() => setForm({ id: f.id, name: f.name, headName: f.headName, headPhone: f.headPhone ?? "", buildingId: f.buildingId ? String(f.buildingId) : "", notes: f.notes ?? "" })}><Pencil className="size-4" /></IconBtn>}
+                  {isAdmin && <IconBtn className="hover:text-terre" onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: f.id })}><Trash2 className="size-4" /></IconBtn>}
                 </div>
               </div>
             </Card>
@@ -71,7 +73,7 @@ export default function Families() {
         </div>
       )}
 
-      <Drawer open={!!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : `${t("add")} · ${t("family")}`} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.name || !form?.headName} onClick={submit}>{t("save")}</Btn></>}>
+      <Drawer open={canEdit && !!form} onClose={() => setForm(null)} title={form?.id ? t("edit") : `${t("add")} · ${t("family")}`} footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} disabled={!form?.name || !form?.headName} onClick={submit}>{t("save")}</Btn></>}>
         {form && (
           <div className="grid grid-cols-2 gap-4">
             <Field label={t("lastName")}><Input value={form.name} onChange={set("name")} placeholder="Soumaré" /></Field>
@@ -108,7 +110,7 @@ export default function Families() {
                 </div>
               ))}
             </div>
-            {newMember ? (
+            {canEdit && (newMember ? (
               <div className="mt-5 rounded-2xl border border-or/50 bg-beige/40 p-4">
                 <MemberForm value={newMember} onChange={setNewMember} families={[]} />
                 <div className="mt-3 flex justify-end gap-2">
@@ -118,7 +120,7 @@ export default function Families() {
               </div>
             ) : (
               <Btn variant="outline" className="mt-5 w-full" onClick={() => setNewMember({ ...emptyMember, lastName: fam.name, familyId: String(fam.id) })}><UserPlus className="size-4" />{t("add")}</Btn>
-            )}
+            ))}
           </div>
         )}
       </Drawer>

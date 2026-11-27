@@ -1,6 +1,7 @@
+import { useAccess } from "../lib/access";
 import { useEffect, useMemo, useState } from "react";
-import { useSearch } from "wouter";
-import { Plus, Pencil, Trash2, Download, MapPin } from "lucide-react";
+import { Link, useSearch } from "wouter";
+import { Plus, Pencil, Trash2, Download, MapPin, Smartphone } from "lucide-react";
 import { PageHeader, Card, Btn, IconBtn, Drawer, Field, Input, Select, Textarea, Table, Td, Badge, Loading, Empty, SearchBar, downloadCsv, TYPE_COLOR } from "../components/kit";
 import { VillageMap } from "../components/village-map";
 import { useI18n, LABELS } from "../lib/i18n";
@@ -10,6 +11,7 @@ type Form = { id?: number; number: string; streetId: string; type: string; statu
 const empty: Form = { number: "", streetId: "", type: "habitation", status: "occupe", ownerName: "", phone: "", rooms: "", lat: "", lng: "", notes: "" };
 
 export default function Buildings() {
+  const { isAdmin, canEdit } = useAccess();
   const { t, l, lang } = useI18n();
   const search = useSearch();
   const list = useBuildings();
@@ -24,8 +26,8 @@ export default function Buildings() {
   const [form, setForm] = useState<Form | null>(null);
 
   useEffect(() => {
-    if (new URLSearchParams(search).get("new")) setForm({ ...empty });
-  }, [search]);
+    if (canEdit && new URLSearchParams(search).get("new")) setForm({ ...empty });
+  }, [canEdit, search]);
 
   const rows = useMemo(() => {
     const s = q.toLowerCase();
@@ -69,7 +71,8 @@ export default function Buildings() {
             <Btn variant="outline" onClick={() => downloadCsv("batiments", rows.map((b) => ({ numero: b.number, rue: b.streetName, type: l("type", b.type), statut: l("status", b.status), responsable: b.ownerName, telephone: b.phone, pieces: b.rooms, familles: b.familyCount, lat: b.lat, lng: b.lng })))}>
               <Download className="size-4" />{t("exportCsv")}
             </Btn>
-            <Btn onClick={() => setForm({ ...empty })}><Plus className="size-4" />{t("addBuilding")}</Btn>
+            {canEdit && <Link href="/recensement" className="inline-flex items-center gap-2 rounded-xl border border-sable bg-blanc px-4 py-2.5 text-sm font-medium text-vert"><Smartphone className="size-4" />{t("fieldSurvey")}</Link>}
+            {canEdit && <Btn onClick={() => setForm({ ...empty })}><Plus className="size-4" />{t("addBuilding")}</Btn>}
           </>
         }
       />
@@ -97,8 +100,8 @@ export default function Buildings() {
                 <Td>{b.lat ? <MapPin className="size-4 text-vert-3" /> : <span className="text-gris">—</span>}</Td>
                 <Td>
                   <div className="flex justify-end gap-1">
-                    <IconBtn title={t("edit")} onClick={() => setForm({ id: b.id, number: b.number, streetId: b.streetId ? String(b.streetId) : "", type: b.type, status: b.status, ownerName: b.ownerName ?? "", phone: b.phone ?? "", rooms: b.rooms ? String(b.rooms) : "", lat: b.lat ? String(b.lat) : "", lng: b.lng ? String(b.lng) : "", notes: b.notes ?? "" })}><Pencil className="size-4" /></IconBtn>
-                    <IconBtn title={t("delete")} onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: b.id })} className="hover:text-terre"><Trash2 className="size-4" /></IconBtn>
+                    {canEdit && <IconBtn title={t("edit")} onClick={() => setForm({ id: b.id, number: b.number, streetId: b.streetId ? String(b.streetId) : "", type: b.type, status: b.status, ownerName: b.ownerName ?? "", phone: b.phone ?? "", rooms: b.rooms ? String(b.rooms) : "", lat: b.lat ? String(b.lat) : "", lng: b.lng ? String(b.lng) : "", notes: b.notes ?? "" })}><Pencil className="size-4" /></IconBtn>}
+                    {isAdmin && <IconBtn title={t("delete")} onClick={() => confirm(t("confirmDelete")) && remove.mutate({ id: b.id })} className="hover:text-terre"><Trash2 className="size-4" /></IconBtn>}
                   </div>
                 </Td>
               </tr>
@@ -108,7 +111,7 @@ export default function Buildings() {
       </Card>
 
       <Drawer
-        open={!!form}
+        open={canEdit && !!form}
         onClose={() => setForm(null)}
         title={form?.id ? `${t("edit")} · ${form.number}` : t("addBuilding")}
         footer={<><Btn variant="ghost" onClick={() => setForm(null)}>{t("cancel")}</Btn><Btn loading={create.isPending || update.isPending} onClick={submit}>{t("save")}</Btn></>}

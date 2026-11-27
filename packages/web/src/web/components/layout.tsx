@@ -1,7 +1,9 @@
+import { AccountMenu } from "./account-menu";
+import { useAccess } from "../lib/access";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import {
-  LayoutDashboard, Building2, Map, Route as RouteIcon, Users, UserRound, Printer, BarChart3, ShieldCheck, Settings, Menu, X, Languages,
+  LayoutDashboard, Building2, Map, Route as RouteIcon, Users, UserRound, Printer, BarChart3, ShieldCheck, Settings, Menu, X, Languages, Smartphone,
 } from "lucide-react";
 import { Logo } from "./kit";
 import { useI18n, type TKey } from "../lib/i18n";
@@ -11,6 +13,7 @@ import { cn } from "../lib/utils";
 const NAV: { section: TKey; items: { to: string; key: TKey; icon: typeof Map }[] }[] = [
   { section: "sectionRegistry", items: [
     { to: "/", key: "dashboard", icon: LayoutDashboard },
+    { to: "/recensement", key: "fieldSurvey", icon: Smartphone },
     { to: "/batiments", key: "buildings", icon: Building2 },
     { to: "/carte", key: "map", icon: Map },
     { to: "/rues", key: "streets", icon: RouteIcon },
@@ -51,6 +54,7 @@ function LangSwitch({ dark = false }: { dark?: boolean }) {
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const { isAdmin, canEdit } = useAccess();
   const [loc] = useLocation();
   const [open, setOpen] = useState(false);
   const { t, lang } = useI18n();
@@ -70,10 +74,10 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </div>
       <div className="stripe-or relative mx-6 h-1 rounded-full opacity-80" />
       <nav className="relative mt-4 flex-1 space-y-5 overflow-y-auto px-3 pb-6">
-        {NAV.map((g) => (
+        {NAV.filter((g) => isAdmin || g.section !== "sectionAdmin").map((g) => (
           <div key={g.section}>
             <div className="px-3 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-blanc/45">{t(g.section)}</div>
-            {g.items.map((it) => {
+            {g.items.filter((it) => canEdit || it.key !== "fieldSurvey").map((it) => {
               const active = it.to === "/" ? loc === "/" : loc.startsWith(it.to);
               const Icon = it.icon;
               return (
@@ -120,7 +124,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         </div>
         <div className="flex items-center gap-3">
           <div className="hidden sm:block"><LangSwitch /></div>
-          <div className="grid size-9 place-items-center rounded-full bg-or font-semibold text-vert-deep">A</div>
+          <AccountMenu />
         </div>
       </header>
       <main className="mx-auto max-w-[1400px] px-4 py-6 md:px-8 md:py-8">{children}</main>
