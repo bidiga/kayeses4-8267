@@ -1,4 +1,3 @@
-import { createRequire } from "node:module";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { eq } from "drizzle-orm";
@@ -7,13 +6,14 @@ import { user } from "./database/auth-schema";
 import { db } from "./database";
 
 const website = new URL(process.env.WEBSITE_URL!);
-const local = process.env.NODE_ENV !== "production";
-const port: number = createRequire(import.meta.url)("../../../../__ports.cjs").website;
-const loopback = local ? [`http://localhost:${port}`, `http://127.0.0.1:${port}`] : [];
+const devPort = Number(process.env.SOMANKIDY_VITE_DEV_PORT);
+const preview = process.env.NODE_ENV !== "production" && Number.isInteger(devPort) && devPort > 0 && devPort <= 65535;
+const loopback = preview ? [`http://localhost:${devPort}`, `http://127.0.0.1:${devPort}`] : [];
 const sandboxId = process.env.E2B_SANDBOX_ID;
 // The preview proxy replaces its own Origin header with this exact sandbox origin.
-const proxy = local && sandboxId && /^[a-z0-9]+$/.test(sandboxId) ? [`https://${port}-${sandboxId}.e2b.app`] : [];
-const origins = [website.origin, ...loopback, ...proxy];
+const proxy = preview && sandboxId && /^[a-z0-9]+$/.test(sandboxId) ? [`https://${devPort}-${sandboxId}.e2b.app`] : [];
+const publishedOrigin = "https://runable-app-somanki-rd57ssi.fly.dev";
+const origins = [website.origin, publishedOrigin, ...loopback, ...proxy];
 export const isTrustedOrigin = (origin: string) => origins.includes(origin);
 
 export const auth = betterAuth({

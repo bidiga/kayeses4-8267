@@ -9,9 +9,10 @@ import ports from "../../__ports.cjs";
 
 const root = path.resolve(__dirname, "../..");
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
   const env = loadEnv(mode, root, "");
   Object.assign(process.env, env);
+  if (command === "serve") process.env.SOMANKIDY_VITE_DEV_PORT = String(ports.website);
 
   return {
     // All env files live at the repo root — keep Vite's own env loading there too,
